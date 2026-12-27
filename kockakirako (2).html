@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>Kockakirakó</title>
+<style>
+:root{--bg:#dfe6ea;--card:#f6f8f9;--ink:#14212b;--soft:#4d5f6c;--line:#b9c6ce;--act:#c23a0a;--act-ink:#fff;--mark:#ffd9c9;color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,Roboto,sans-serif;overflow-x:hidden}
+#app{max-width:560px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:8px}
+h1{font-size:20px;font-weight:750;letter-spacing:-.01em}
+h2{font-size:23px;line-height:1.2;font-weight:750;letter-spacing:-.015em;text-wrap:balance}
+p{color:var(--soft)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+button:disabled{opacity:.4}
+.btn{min-height:50px;padding:0 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:650}
+.btn.main{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.link{min-height:44px;padding:0 6px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#cube{display:block;width:100%;height:min(42dvh,380px);touch-action:none;cursor:grab}
+#home,#solve,#edit{display:flex;flex-direction:column;gap:12px}
+.pick{display:grid;gap:8px}
+.pick button{display:grid;gap:1px;text-align:left;padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.pick b{font-size:18px}.pick span{color:var(--soft);font-size:15px}
+.pick .main{background:var(--act);border-color:var(--act);color:#fff}.pick .main span{color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.seg button{min-height:46px;font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#now{min-height:92px;display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;align-content:center}
+#code{grid-row:span 2;min-width:68px;height:68px;padding:0 8px;border-radius:14px;background:var(--ink);color:#fff;font-size:32px;font-weight:750;display:grid;place-items:center}
+#how{font-size:16px;align-self:start}#what{align-self:end}
+#track{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:thin}
+#track button{flex:none;min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:650;font-variant-numeric:tabular-nums}
+#track .done{color:var(--soft);background:transparent}#track .cur{background:var(--act);border-color:var(--act);color:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}
+.row.two{grid-template-columns:1fr 1fr}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
+#stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px}
+#stage b{display:block}#stage p{font-size:15px}
+#net{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:420px;width:100%;margin:auto}
+.face{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#10181e;padding:3px;border-radius:7px}
+.face button{aspect-ratio:1;border-radius:3px;font-size:12px;min-width:0;padding:0}
+.face .bad{outline:3px solid #e0007a;outline-offset:-3px}
+#pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#pal button{height:46px;border-radius:10px;border:2px solid #10181e}#pal [aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+#msg.err{background:var(--mark);color:var(--ink);border-radius:10px;padding:10px 12px}
+#cam{position:fixed;inset:0;background:#0d1419;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));z-index:5;overflow:auto}
+#cam.follow{position:static;background:none;color:inherit;padding:0;overflow:visible}
+#cam p{color:inherit}
+#cam .top{display:flex;width:100%;max-width:528px;justify-content:space-between}
+#view{position:relative;width:min(100%,62dvh,528px);aspect-ratio:1;border-radius:14px;overflow:hidden;background:#000}
+#cam.follow #view{width:min(100%,38dvh)}
+#view video{width:100%;height:100%;object-fit:cover}
+#view canvas{position:absolute;inset:0;width:100%;height:100%}
+#shots{display:flex;gap:8px}#shots .face{width:42px;gap:1px;padding:2px}#shots i{aspect-ratio:1;border-radius:1px;background:#33424d}
+#cam .btn{color:var(--ink)}#cam .btn.main{color:#fff}
+#cam.follow .scan,#cam:not(.follow) .fol{display:none}
+</style></head><body>
+<main id="app">
+<header><h1>Kockakirakó</h1><button class="link" id="toHome" hidden>Új kocka</button></header>
+<canvas id="cube" aria-label="Forgatható kocka"></canvas>
+<section id="home">
+ <h2>Melyik kockát rakjuk ki?</h2>
+ <div class="pick">
+  <button class="main" id="bCam"><b>A sajátomat, kamerával</b><span>Mutasd meg a hat oldalát bármilyen sorrendben</span></button>
+  <button id="bCard"><b>A híres szuperflipet</b><span>Ennél nincs nehezebb: kell hozzá mind a 20 lépés</span></button>
+  <button id="bRnd"><b>Egy véletlen keverést</b><span>Egy a 43 trillió állásból</span></button>
+  <button id="bEdit"><b>Kézzel színezem be</b><span>Ha a kamera nem használható</span></button>
+ </div>
+</section>
+<section id="edit" hidden>
+ <h2 id="editTitle">Így látom a kockádat</h2>
+ <p id="msg" role="status"></p>
+ <div id="net"></div>
+ <div id="pal"></div>
+ <button class="btn" id="bAlt" hidden>Következő változat</button>
+ <div class="row two"><button class="btn" id="bRescan">Újra kamerával</button><button class="btn main" id="bGo">Mehet a kirakás</button></div>
+</section>
+<section id="solve" hidden>
+ <div class="seg"><button id="mFast" aria-pressed="true">Rövid út</button><button id="mHuman" aria-pressed="false">Tanuló út</button></div>
+ <div id="now" aria-live="polite"><div id="code"></div><h2 id="what"></h2><p id="how"></p></div>
+ <div id="stage" hidden></div>
+ <div class="row"><button class="btn" id="bPrev" aria-label="Vissza egy lépést">Vissza</button><button class="btn" id="bPlay">Lejátszás</button><button class="btn main" id="bNext">Következő</button></div>
+ <p id="hold"></p>
+ <div class="meta"><span id="count"></span></div>
+ <div id="track"></div>
+ <div id="slot"></div>
+ <div class="row two"><button class="btn" id="bFollow">Kamerás segéd</button><button class="btn" id="bVoice" aria-pressed="false">Hang: ki</button></div>
+ <button class="link" id="bLost">Eltévedtem, olvasd be újra</button>
+</section>
+</main>
+<div id="cam" hidden>
+ <div class="top scan"><button class="link" id="cClose">Mégse</button><button class="link" id="cFlip2">Másik kamera</button></div>
+ <h2 class="scan" id="cTitle"></h2>
+ <div id="view"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
+ <p id="cHint" role="status"></p>
+ <div id="shots" class="scan"></div>
+ <div class="row two scan" style="width:100%;max-width:528px"><button class="btn" id="cBack">Utolsó törlése</button><button class="btn main" id="cShot">Rögzítem</button></div>
+ <button class="link fol" id="cFlip">Másik kamera</button>
+</div>
+<script id="engine">
+/* ---------- Kocka-motor: matricák, forgatások, ellenőrzés ----------
+   54 matrica: U0-8 R9-17 F18-26 D27-35 L36-44 B45-53 (szokásos sorrend) */
+const FACES = 'URFDLB', SOLVED = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
+const cornerFacelet = [[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51]];
+const edgeFacelet = [[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]];
+const cornerColor = cornerFacelet.map(a => a.map(i => SOLVED[i])), edgeColor = edgeFacelet.map(a => a.map(i => SOLVED[i]));
+// egy negyedfordulat hatása: [cp, co, ep, eo]
+const BASIC = {
+  U: [[3,0,1,2,4,5,6,7],[0,0,0,0,0,0,0,0],[3,0,1,2,4,5,6,7,8,9,10,11],[0,0,0,0,0,0,0,0,0,0,0,0]],
+  R: [[4,1,2,0,7,5,6,3],[2,0,0,1,1,0,0,2],[8,1,2,3,11,5,6,7,4,9,10,0],[0,0,0,0,0,0,0,0,0,0,0,0]],
+  F: [[1,5,2,3,0,4,6,7],[1,2,0,0,2,1,0,0],[0,9,2,3,4,8,6,7,1,5,10,11],[0,1,0,0,0,1,0,0,1,1,0,0]],
+  D: [[0,1,2,3,5,6,7,4],[0,0,0,0,0,0,0,0],[0,1,2,3,5,6,7,4,8,9,10,11],[0,0,0,0,0,0,0,0,0,0,0,0]],
+  L: [[0,2,6,3,4,1,5,7],[0,1,2,0,0,2,1,0],[0,1,10,3,4,5,9,7,8,2,6,11],[0,0,0,0,0,0,0,0,0,0,0,0]],
+  B: [[0,1,3,7,4,5,2,6],[0,0,1,2,0,0,2,1],[0,1,2,11,4,5,6,10,8,9,3,7],[0,0,0,1,0,0,0,1,0,0,1,1]]
+};
+const idCube = () => ({ cp: [0,1,2,3,4,5,6,7], co: Array(8).fill(0), ep: [0,1,2,3,4,5,6,7,8,9,10,11], eo: Array(12).fill(0) });
+function mul(a, b) {
+  const r = { cp: [], co: [], ep: [], eo: [] };
+  for (let i = 0; i < 8; i++) { r.cp[i] = a.cp[b.cp[i]]; r.co[i] = (a.co[b.cp[i]] + b.co[i]) % 3; }
+  for (let i = 0; i < 12; i++) { r.ep[i] = a.ep[b.ep[i]]; r.eo[i] = (a.eo[b.ep[i]] + b.eo[i]) % 2; }
+  return r;
+}
+const MOVES = [], MCUBE = [];
+for (const f of FACES) {
+  const b = { cp: BASIC[f][0], co: BASIC[f][1], ep: BASIC[f][2], eo: BASIC[f][3] };
+  let c = b;
+  for (const s of ['', '2', "'"]) { MOVES.push(f + s); MCUBE.push(c); c = mul(c, b); }
+}
+const mv = m => MCUBE[MOVES.indexOf(m)];
+function toFacelets(c) {
+  const f = SOLVED.split('');
+  for (let i = 0; i < 8; i++) for (let n = 0; n < 3; n++) f[cornerFacelet[i][(n + c.co[i]) % 3]] = cornerColor[c.cp[i]][n];
+  for (let i = 0; i < 12; i++) for (let n = 0; n < 2; n++) f[edgeFacelet[i][(n + c.eo[i]) % 2]] = edgeColor[c.ep[i]][n];
+  return f.join('');
+}
+const parity = p => { let s = 0; for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) if (p[j] > p[i]) s ^= 1; return s; };
+// matricákból kocka; hiba esetén { error, bad: [matricák] }
+function fromFacelets(f) {
+  for (const k of FACES) { const n = f.split(k).length - 1; if (n !== 9) return { error: 'count', face: k, n, bad: [] }; }
+  const c = { cp: [], co: [], ep: [], eo: [] };
+  for (let i = 0; i < 8; i++) {
+    const s = cornerFacelet[i].map(x => f[x]);
+    let ok = false;
+    for (let j = 0; j < 8 && !ok; j++) for (let o = 0; o < 3; o++)
+      if (cornerColor[j].every((x, n) => x === s[(n + o) % 3])) { c.cp[i] = j; c.co[i] = o; ok = true; break; }
+    if (!ok) return { error: 'corner', bad: cornerFacelet[i] };
+  }
+  for (let i = 0; i < 12; i++) {
+    const s = edgeFacelet[i].map(x => f[x]);
+    let ok = false;
+    for (let j = 0; j < 12 && !ok; j++) for (let o = 0; o < 2; o++)
+      if (edgeColor[j][0] === s[o] && edgeColor[j][1] === s[1 - o]) { c.ep[i] = j; c.eo[i] = o; ok = true; break; }
+    if (!ok) return { error: 'edge', bad: edgeFacelet[i] };
+  }
+  for (const [p, map] of [[c.cp, cornerFacelet], [c.ep, edgeFacelet]])
+    for (let i = 0; i < p.length; i++) { const j = p.indexOf(p[i]); if (j !== i) return { error: 'double', bad: [...map[i], ...map[j]] }; }
+  if (c.co.reduce((a, b) => a + b) % 3) return { error: 'twist', bad: [] };
+  if (c.eo.reduce((a, b) => a + b) % 2) return { error: 'flip', bad: [] };
+  if (parity(c.cp) !== parity(c.ep)) return { error: 'parity', bad: [] };
+  return { cube: c };
+}
+const applyMoves = (c, list) => list.reduce((a, m) => mul(a, mv(m)), c);
+const inverseMoves = l => l.slice().reverse().map(m => m[1] === '2' ? m : m[1] ? m[0] : m + "'");
+function randomCube() {
+  const sh = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const c = { cp: sh(8), ep: sh(12), co: [], eo: [] };
+  if (parity(c.cp) !== parity(c.ep)) [c.ep[0], c.ep[1]] = [c.ep[1], c.ep[0]];
+  let s = 0; for (let i = 0; i < 7; i++) s += c.co[i] = Math.random() * 3 | 0; c.co[7] = (3 - s % 3) % 3;
+  s = 0; for (let i = 0; i < 11; i++) s += c.eo[i] = Math.random() * 2 | 0; c.eo[11] = s % 2;
+  return c;
+}
+// egymás utáni azonos oldalak összevonása
+function tidy(list) {
+  const out = [], q = m => m[1] === '2' ? 2 : m[1] ? 3 : 1;
+  for (const m of list) {
+    const l = out[out.length - 1];
+    if (l && l[0] === m[0]) { out.pop(); const n = (q(l) + q(m)) % 4; if (n) out.push(m[0] + ['', '', '2', "'"][n]); }
+    else out.push(m);
+  }
+  return out.length < list.length ? tidy(out) : out;
+}
+
+/* ---------- Kétfázisú kereső (Kociemba módszere) ---------- */
+let TB = null;
+function buildTables() {
+  if (TB) return TB;
+  const C = (n, k) => { if (k > n) return 0; let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
+  const rank = (p, off) => { let r = 0; for (let i = 0; i < p.length; i++) { let n = 0; for (let j = i + 1; j < p.length; j++) if (p[j] < p[i]) n++; r = r * (p.length - i) + n; } return r; };
+  const unrank = (r, n) => { const d = []; for (let i = 1; i <= n; i++) { d.unshift(r % i); r = r / i | 0; } const a = [...Array(n).keys()]; return d.map(k => a.splice(k, 1)[0]); };
+  const getTwist = c => { let r = 0; for (let i = 0; i < 7; i++) r = r * 3 + c.co[i]; return r; };
+  const getFlip = c => { let r = 0; for (let i = 0; i < 11; i++) r = r * 2 + c.eo[i]; return r; };
+  const getSlice = c => { let r = 0, k = 4; for (let i = 11; i >= 0; i--) if (c.ep[i] >= 8) { r += C(11 - i, 5 - k); k--; } return r; };
+  const setTwist = v => { const c = idCube(); let s = 0; for (let i = 6; i >= 0; i--) { c.co[i] = v % 3; s += v % 3; v = v / 3 | 0; } c.co[7] = (3 - s % 3) % 3; return c; };
+  const setFlip = v => { const c = idCube(); let s = 0; for (let i = 10; i >= 0; i--) { c.eo[i] = v % 2; s += v % 2; v >>= 1; } c.eo[11] = s % 2; return c; };
+  const sliceCubes = [];
+  for (let m = 0; m < 4096; m++) {
+    let n = 0; for (let i = 0; i < 12; i++) n += m >> i & 1; if (n !== 4) continue;
+    const c = idCube(); let a = 8, b = 0; for (let i = 0; i < 12; i++) c.ep[i] = m >> i & 1 ? a++ : b++;
+    sliceCubes[getSlice(c)] = c;
+  }
+  const table = (n, set, get, moves) => { const t = new Uint16Array(n * 18); for (let v = 0; v < n; v++) { const c = set(v); for (const m of moves) t[v * 18 + m] = get(mul(c, MCUBE[m])); } return t; };
+  const all = [...Array(18).keys()], P2 = [0, 1, 2, 9, 10, 11, 4, 7, 13, 16];
+  const t = { P2, getTwist, getFlip, getSlice,
+    getCp: c => rank(c.cp), getEp: c => rank(c.ep.slice(0, 8)), getSp: c => rank(c.ep.slice(8).map(x => x - 8)) };
+  t.twist = table(2187, setTwist, getTwist, all); t.flip = table(2048, setFlip, getFlip, all); t.slice = table(495, v => sliceCubes[v], getSlice, all);
+  t.cp = table(40320, v => { const c = idCube(); c.cp = unrank(v, 8); return c; }, t.getCp, all);
+  t.ep = table(40320, v => { const c = idCube(); c.ep = [...unrank(v, 8), 8, 9, 10, 11]; return c; }, t.getEp, P2);
+  t.sp = table(24, v => { const c = idCube(); c.ep = [0,1,2,3,4,5,6,7, ...unrank(v, 4).map(x => x + 8)]; return c; }, t.getSp, P2);
+  const prune = (n1, t1, n2, t2, s, moves) => {
+    const N = n1 * n2, d = new Int8Array(N).fill(-1); let cur = new Int32Array(N), nx = new Int32Array(N), len = 1, dep = 0;
+    cur[0] = s; d[s] = 0;
+    while (len) { let k = 0; dep++; for (let i = 0; i < len; i++) { const a = cur[i] / n2 | 0, b = cur[i] - a * n2;
+      for (const m of moves) { const x = t1[a * 18 + m] * n2 + t2[b * 18 + m]; if (d[x] < 0) { d[x] = dep; nx[k++] = x; } } } [cur, nx] = [nx, cur]; len = k; }
+    return d;
+  };
+  const s0 = getSlice(idCube()); t.s0 = s0;
+  t.pTS = prune(2187, t.twist, 495, t.slice, s0, all);
+  t.pFS = prune(2048, t.flip, 495, t.slice, s0, all);
+  t.pTF = prune(2187, t.twist, 2048, t.flip, 0, all);
+  t.pCS = prune(40320, t.cp, 24, t.sp, 0, P2);
+  t.pES = prune(40320, t.ep, 24, t.sp, 0, P2);
+  return TB = t;
+}
+/* Három tengely x előre/hátra = 6 nézőpont; egyre hosszabb első fázissal keres.
+   onBetter(lépések) minden javulásnál. target elérésekor vagy időtúllépéskor áll meg. */
+function invCube(c) {
+  const r = idCube();
+  for (let i = 0; i < 8; i++) { r.cp[c.cp[i]] = i; r.co[c.cp[i]] = (3 - c.co[i]) % 3; }
+  for (let i = 0; i < 12; i++) { r.ep[c.ep[i]] = i; r.eo[c.ep[i]] = c.eo[i]; }
+  return r;
+}
+// az egész kocka 120 fokos átlós elfordítása: oldalak U->R->F->U
+const ROT = (() => { // matricatérkép: geometriából
+  const P = []; const ax = { U: [[-1,1,-1],[1,0,0],[0,0,1]], D: [[-1,-1,1],[1,0,0],[0,0,-1]], F: [[-1,1,1],[1,0,0],[0,-1,0]], B: [[1,1,-1],[-1,0,0],[0,-1,0]], R: [[1,1,1],[0,0,-1],[0,-1,0]], L: [[-1,1,-1],[0,0,1],[0,-1,0]] };
+  const nrm = { U: [0,1,0], D: [0,-1,0], F: [0,0,1], B: [0,0,-1], R: [1,0,0], L: [-1,0,0] };
+  for (const f of FACES) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) P.push({ p: ax[f][0].map((v, i) => v + ax[f][1][i] * c + ax[f][2][i] * r), n: nrm[f] });
+  return { P, map: fn => P.map(s => { const p = fn(s.p) + '', n = fn(s.n) + ''; return P.findIndex(q => q.p + '' === p && q.n + '' === n); }) };
+})();
+const STICKERS = ROT.P;
+function rotateFacelets(f, fn) { // fn: koordináta-forgatás; visszaad: új matricasor + oldaltérkép (régi betű -> új betű)
+  const m = ROT.map(fn), out = []; for (let i = 0; i < 54; i++) out[m[i]] = f[i];
+  const ren = {}; for (let k = 0; k < 6; k++) ren[f[k * 9 + 4]] = FACES[m[k * 9 + 4] / 9 | 0];
+  return { f: out.map(x => ren[x]).join(''), ren };
+}
+function solveFast(cube, { target = 20, ms = 4000, onBetter = null } = {}) {
+  const T = buildTables(), t0 = Date.now(), id = toFacelets(cube);
+  if (id === SOLVED) return [];
+  const views = [], cyc = p => [p[1], p[2], p[0]];
+  let f = id, back = m => m;
+  for (let k = 0; k < 3; k++) {
+    const c = fromFacelets(f).cube, bk = back;
+    for (const inv of [false, true]) { const s = inv ? invCube(c) : c; views.push({ c: s, tw: T.getTwist(s), fl: T.getFlip(s), sl: T.getSlice(s), out: l => { l = l.map(m => bk(m[0]) + m.slice(1)); return inv ? inverseMoves(l) : l; } }); }
+    const r = rotateFacelets(f, cyc), un = {}; for (const a in r.ren) un[r.ren[a]] = a;
+    f = r.f; back = x => bk(un[x]);
+  }
+  let best = null, bestLen = 32, nodes = 0, stop = false;
+  const path = new Int8Array(40), { twist, flip, slice, cp, ep, sp, pTS, pFS, pTF, pCS, pES, P2 } = T, s0 = T.s0;
+  const skip = (m, l) => { const a = m / 3 | 0, b = l < 0 ? -9 : l / 3 | 0; return a === b || a + 3 === b; };
+  let V;
+  const ph2 = (c, e, s, d, left, last) => {
+    if (c === 0 && e === 0 && s === 0) return left === 0 ? d : -1;
+    if (left <= 0 || Math.max(pCS[c * 24 + s], pES[e * 24 + s]) > left) return -1;
+    if (left === 0) return -1;
+    for (let i = 0; i < 10; i++) { const m = P2[i]; if (skip(m, last)) continue; path[d] = m; const r = ph2(cp[c * 18 + m], ep[e * 18 + m], sp[s * 18 + m], d + 1, left - 1, m); if (r >= 0) return r; }
+    return -1;
+  };
+  const ph1 = (tw, fl, sl, d, left, last) => {
+    if (stop) return;
+    if ((++nodes & 4095) === 0 && Date.now() - t0 > ms && best) { stop = true; return; }
+    if (left === 0) {
+      if (d && P2.includes(path[d - 1]) ) return; // ezt rövidebb első fázis már látta
+      let c = V.c; for (let i = 0; i < d; i++) c = mul(c, MCUBE[path[i]]);
+      const a = T.getCp(c), e = T.getEp(c), s = T.getSp(c), lo = Math.max(pCS[a * 24 + s], pES[e * 24 + s]);
+      for (let l = lo; l <= Math.min(best ? 10 : 18, bestLen - 1 - d); l++) {
+        const r = ph2(a, e, s, d, l, last);
+        if (r >= 0) { best = V.out([...path.slice(0, r)].map(m => MOVES[m])); bestLen = r; if (onBetter) onBetter(best); if (r <= target) stop = true; return; }
+      }
+      return;
+    }
+    for (let m = 0; m < 18; m++) {
+      if (skip(m, last)) continue;
+      const a = twist[tw * 18 + m], b = flip[fl * 18 + m], c = slice[sl * 18 + m];
+      if (pTS[a * 495 + c] >= left || pFS[b * 495 + c] >= left || pTF[a * 2048 + b] >= left) continue;
+      path[d] = m; ph1(a, b, c, d + 1, left - 1, m); if (stop) return;
+    }
+  };
+  for (let l = 0; l < bestLen && !stop; l++) for (V of views) {
+    if (Math.max(pTS[V.tw * 495 + V.sl], pFS[V.fl * 495 + V.sl], pTF[V.tw * 2048 + V.fl]) > l) continue;
+    ph1(V.tw, V.fl, V.sl, 0, l, -1); if (stop) break;
+  }
+  return best;
+}
+
+/* ---------- Emberi módszer, rétegenként (fehér = D, sárga = U) ---------- */
+function solveHuman(cube) {
+  const Y = { F: 'L', L: 'B', B: 'R', R: 'F', U: 'U', D: 'D' }; // y-forgatás: ami elöl volt, balra kerül
+  const turnAlg = (alg, k) => { let a = alg.split(' '); while (k--) a = a.map(m => Y[m[0]] + m.slice(1)); return a; };
+  const U3 = [['U'], ["U'"], ['U2']], around = algs => algs.flatMap(a => [0, 1, 2, 3].map(k => turnAlg(a, k)));
+  let c = cube; const stages = [];
+  const stat = (c, es, cs) => { let k = ''; for (const e of es) { const i = c.ep.indexOf(e); k += i + '.' + c.eo[i] + ','; } for (const e of cs) { const i = c.cp.indexOf(e); k += i + '.' + c.co[i] + ','; } return k; };
+  const search = (macros, es, cs, goal) => { // szélességi keresés a figyelt darabokra
+    const seen = new Set([stat(c, es, cs)]); let q = [{ c, l: [] }];
+    const M = macros.map(l => ({ l, c: applyMoves(idCube(), l) }));
+    for (let d = 0; d < 12; d++) {
+      for (const n of q) if (goal(n.c)) { c = n.c; return n.l; }
+      const nx = []; for (const n of q) for (const m of M) { const r = mul(n.c, m.c), k = stat(r, es, cs); if (!seen.has(k)) { seen.add(k); nx.push({ c: r, l: [...n.l, ...m.l] }); } }
+      q = nx;
+    }
+    throw new Error('human');
+  };
+  const eOk = (c, l) => l.every(e => c.ep[e] === e && !c.eo[e]), cOk = (c, l) => l.every(e => c.cp[e] === e && !c.co[e]);
+  const add = (id, moves) => { moves = tidy(moves); stages.push({ id, moves }); };
+  let es = [], cs = [], l = [];
+  for (const e of [5, 4, 7, 6]) { es.push(e); l.push(...search(MOVES.map(m => [m]), es, [], x => eOk(x, es))); }
+  add('cross', l); l = [];
+  for (const k of [4, 7, 6, 5]) { cs.push(k); l.push(...search([...U3, ...around(["R U R'", "R U' R'", "F' U' F", "R U R' U'"])], es, cs, x => cOk(x, cs))); }
+  add('corners', l); l = [];
+  for (const e of [8, 11, 10, 9]) { es.push(e); l.push(...search([...U3, ...around(["U R U' R' U' F' U F", "U' F' U F U R U' R'"])], es, [], x => eOk(x, es))); }
+  add('middle', l);
+  const top = [0, 1, 2, 3];
+  add('ycross', search([...U3, ...around(["F R U R' U' F'"])], top, [], x => top.every(i => !x.eo[i])));
+  add('yedges', search([...U3, ...around(["R U R' U R U2 R'"])], top, [], x => eOk(x, top)));
+  add('ycorners', search(around(["U R U' L' U R' U' L"]), top, top, x => top.every(i => x.cp[i] === i)));
+  l = [];
+  const doit = a => { c = applyMoves(c, a); l.push(...a); };
+  for (let i = 0; i < 4; i++) { while (c.co[0]) doit("R' D' R D R' D' R D".split(' ')); doit(['U']); }
+  add('twist', l);
+  if (toFacelets(c) !== SOLVED) throw new Error('human-end');
+  return stages.filter(s => s.moves.length);
+}
+
+/* ---------- Hat, tetszőleges sorrendben és tartásban mutatott oldal összeillesztése ----------
+   sides: középszín -> 9 matrica (színbetűk). Vissza: a szabályos kockák listája: { f: oldalbetűk, col: oldal -> szín } */
+const spin9 = s => [6,3,0,7,4,1,8,5,2].map(i => s[i]).join('');
+function schemes() { // szokásos színelrendezés, utána a többi 29
+  const out = [{ U:'U', R:'R', F:'F', D:'D', L:'L', B:'B' }];
+  for (const D of 'DRFLB') { const rest = [...'FRBL' + 'D'].filter(c => c !== D), F = rest[0];
+    for (const R of rest.slice(1)) for (const B of rest.slice(1)) if (R !== B) { const L = rest.slice(1).find(c => c !== R && c !== B); if (D + R + F + B !== 'DRFB') out.push({ U:'U', R, F, D, L, B }); } }
+  return out;
+}
+function fitSides(sides, max = 30) {
+  for (const col of schemes().slice(0, max)) {
+    const back = {}; for (const k of FACES) back[col[k]] = k;
+    const opt = [...FACES].map(k => { let s = [...sides[col[k]]].map(c => back[c]).join(''); const l = []; for (let i = 0; i < 4; i++) { if (!l.includes(s)) l.push(s); s = spin9(s); } return l; });
+    const f = Array(54), seenC = [], found = [], cs = new Set(cornerColor.map(c => c.join(''))), es = new Set(edgeColor.map(e => [...e].sort().join('')));
+    const okC = i => { const a = cornerFacelet[i].map(x => f[x]).join(''); return cs.has(a) || cs.has(a.slice(1) + a[0]) || cs.has(a.slice(2) + a.slice(0, 2)); };
+    const okE = i => es.has(edgeFacelet[i].map(x => f[x]).sort().join(''));
+    // oldalanként rakjuk fel; amint egy sarok vagy él minden matricája megvan, azonnal ellenőrizzük
+    const Cs = [...FACES].map((_, k) => cornerFacelet.map((a, i) => Math.max(...a.map(x => x/9|0)) === k ? i : -1).filter(i => i >= 0));
+    const Es = [...FACES].map((_, k) => edgeFacelet.map((a, i) => Math.max(...a.map(x => x/9|0)) === k ? i : -1).filter(i => i >= 0));
+    (function put(k) {
+      if (k === 6) { const t = f.join(''); if (fromFacelets(t).cube) found.push({ f: t, col }); return; }
+      for (const s of opt[k]) { for (let i = 0; i < 9; i++) f[k*9+i] = s[i]; if (Cs[k].every(okC) && Es[k].every(okE)) put(k+1); }
+    })(0);
+    if (found.length) return found;
+  }
+  return [];
+}
+
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const HEX = { U:'#f4f4ee', R:'#c8202c', F:'#12924a', D:'#ffd21a', L:'#ff7a1a', B:'#1b4fc4' };
+const NAME = { U:'fehér', R:'piros', F:'zöld', D:'sárga', L:'narancs', B:'kék' };
+const CARD = "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2".split(' ');
+const SAME = { U:'U', R:'R', F:'F', D:'D', L:'L', B:'B' };
+
+/* ---------- 3D rajz ---------- */
+const cv = $('cube'), g = cv.getContext('2d');
+const AX = { U:[0,1,0], D:[0,-1,0], R:[1,0,0], L:[-1,0,0], F:[0,0,1], B:[0,0,-1] };
+const VIEW = { U:[-32,28], R:[-42,24], F:[-32,24], L:[42,24], D:[-32,-28], B:[-68,30] };
+const stickerAt = {}; STICKERS.forEach((s, i) => stickerAt[s.p + '|' + s.n] = i);
+const DIRS = Object.values(AX);
+const rotAx = (v, k, a) => { // Rodrigues
+  const c = Math.cos(a), s = Math.sin(a), d = (v[0]*k[0]+v[1]*k[1]+v[2]*k[2])*(1-c);
+  return [v[0]*c+(k[1]*v[2]-k[2]*v[1])*s+k[0]*d, v[1]*c+(k[2]*v[0]-k[0]*v[2])*s+k[1]*d, v[2]*c+(k[0]*v[1]-k[1]*v[0])*s+k[2]*d];
+};
+const rad = Math.PI / 180, dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+let yaw = -32, pitch = 24, goalView = [-32, 24], shown = SOLVED, cols = SAME, turn = null, hint = null, dirty = true;
+const CAM = 11;
+const toView = v => rotAx(rotAx(v, [0,1,0], yaw*rad), [1,0,0], pitch*rad);
+function draw() {
+  const W = cv.width, H = cv.height, S = Math.min(W, H) * 1.72;
+  g.clearRect(0, 0, W, H);
+  const prj = v => { const k = S / (CAM - v[2]); return [W/2 + v[0]*k, H/2 - v[1]*k]; };
+  const cam = rotAx(rotAx([0,0,CAM], [1,0,0], -pitch*rad), [0,1,0], -yaw*rad); // kamera a kocka rendszerében
+  const n = turn && AX[turn.m[0]], ang = turn ? turn.a : 0;
+  const A = [], B = [];
+  for (let x=-1;x<2;x++) for (let y=-1;y<2;y++) for (let z=-1;z<2;z++) if (x||y||z) (n && dot([x,y,z], n) === 1 ? B : A).push([x,y,z]);
+  const near = n && dot(cam, n) > .5;
+  for (const grp of near || !n ? [A, B] : [B, A]) {
+    const rot = n && grp === B ? v => rotAx(v, n, ang) : v => v;
+    const c2 = n && grp === B ? rotAx(cam, n, -ang) : cam;
+    grp.sort((p, q) => Math.hypot(q[0]-c2[0],q[1]-c2[1],q[2]-c2[2]) - Math.hypot(p[0]-c2[0],p[1]-c2[1],p[2]-c2[2]));
+    for (const p of grp) for (const d of DIRS) {
+      if (dot(d, c2) - dot(d, p) <= .5) continue;
+      const u = d[0] ? [0,1,0] : [1,0,0], w = [d[1]*u[2]-d[2]*u[1], d[2]*u[0]-d[0]*u[2], d[0]*u[1]-d[1]*u[0]];
+      const quad = (r, lift, fill, round) => {
+        const pt = (a, b) => prj(toView(rot([0,1,2].map(i => p[i] + d[i]*(.5+lift) + u[i]*a + w[i]*b))));
+        const q = [pt(-r,-r), pt(r,-r), pt(r,r), pt(-r,r)];
+        g.beginPath();
+        if (round) for (let i=0;i<4;i++) { const a=q[i], b=q[(i+1)%4], c=q[(i+2)%4], t=.16; g[i?'lineTo':'moveTo'](a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t); g.lineTo(b[0]+(a[0]-b[0])*t, b[1]+(a[1]-b[1])*t); g.quadraticCurveTo(b[0], b[1], b[0]+(c[0]-b[0])*t, b[1]+(c[1]-b[1])*t); }
+        else q.forEach((a, i) => g[i ? 'lineTo' : 'moveTo'](a[0], a[1]));
+        g.closePath(); g.fillStyle = fill; g.fill(); if (!round) { g.strokeStyle = fill; g.lineWidth = 1.5; g.stroke(); }
+      };
+      quad(.5, 0, '#10181e');
+      const i = stickerAt[p + '|' + d];
+      if (i !== undefined) quad(.43, .012, HEX[cols[shown[i]]] || '#5d6b75', true);
+    }
+  }
+  if (hint) { // ív a forgatandó réteg körül, a néző felé eső részen
+    const k = AX[hint[0]], dir = hint[1] === "'" ? 1 : -1, cd = dot(cam, k);
+    let e = cam.map((v, i) => v - k[i]*cd); const l = Math.hypot(...e); e = e.map(v => v/l*2.42);
+    const off = (n ? ang : 0), pts = []; for (let i = 0; i <= 30; i++) pts.push(prj(toView(rotAx(e, k, off + dir*(-62 + i*4)*rad).map((v, j) => v + k[j]))));
+    const u = W/ (W>H?H:W) * Math.min(W,H) / 60, a = pts[30], b = pts[26], t = Math.atan2(a[1]-b[1], a[0]-b[0]);
+    const path = () => { g.beginPath(); pts.slice(0, 29).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); };
+    const head = r => { g.beginPath(); g.moveTo(a[0]+Math.cos(t)*r, a[1]+Math.sin(t)*r); for (const s of [2.4, -2.4]) g.lineTo(a[0]+Math.cos(t+s)*r*1.5, a[1]+Math.sin(t+s)*r*1.5); g.closePath(); g.fill(); };
+    g.lineCap = 'round'; g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = u*2; path(); g.stroke(); head(u*3.1);
+    g.strokeStyle = g.fillStyle = '#c23a0a'; g.lineWidth = u*1.1; path(); g.stroke(); head(u*2.3);
+  }
+}
+function fit() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5); cv.width = r.width*d; cv.height = r.height*d; dirty = true; }
+addEventListener('resize', fit);
+let drag = null, idle = true;
+cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); goalView = null; };
+cv.onpointermove = e => { if (!drag) return; yaw += (e.clientX-drag[0])*.5; pitch = Math.max(-85, Math.min(85, pitch + (e.clientY-drag[1])*.5)); drag = [e.clientX, e.clientY]; dirty = true; };
+cv.onpointerup = cv.onpointercancel = () => drag = null;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last = 0;
+function frame(t) {
+  const dt = Math.min(100, t - last); last = t;
+  if (goalView) { const dy = goalView[0]-yaw, dp = goalView[1]-pitch; if (Math.abs(dy)+Math.abs(dp) > .2) { const k = calm ? 1 : 1-Math.exp(-dt/110); yaw += dy*k; pitch += dp*k; dirty = true; } }
+  if (turn) {
+    turn.t = Math.min(1, turn.t + dt/turn.ms); const e = turn.t<.5 ? 2*turn.t*turn.t : 1-2*(1-turn.t)*(1-turn.t);
+    turn.a = turn.full*e; dirty = true;
+    if (turn.t === 1) { const f = turn.done; turn = null; f(); }
+  }
+  if (dirty) { draw(); dirty = false; }
+  requestAnimationFrame(frame);
+}
+const quart = m => m[1] === '2' ? 2 : m[1] ? -1 : 1;
+const spin = (m, done, ms) => { turn = { m, a: 0, t: 0, full: -quart(m)*Math.PI/2, ms: calm ? 1 : ms * (m[1] === '2' ? 1.5 : 1), done }; };
+
+/* ---------- Kereső háttérszálon ---------- */
+const worker = new Worker(URL.createObjectURL(new Blob([$('engine').textContent + `
+buildTables();
+onmessage = e => { const { id, f, ms } = e.data, c = fromFacelets(f).cube;
+  let l = solveFast(c, { target: 20, ms: 30000 }); postMessage({ id, l, more: l.length > 17 });
+  if (l.length > 17) postMessage({ id, l: solveFast(c, { target: 17, ms }), more: false }); };`])));
+let job = 0;
+worker.onmessage = e => { const d = e.data; if (d.id !== job || !S) return; if (!S.fast || (d.l.length < S.fast.length && S.i === 0 && !turn)) { S.fast = d.l; if (S.mode === 'fast') setPlan(S.i === 0 ? 0 : S.i); } };
+
+/* ---------- Kirakás ---------- */
+const MOVE_TXT = {
+  U: ['Felső réteg', 'balra', 'jobbra'], D: ['Alsó réteg', 'jobbra', 'balra'],
+  R: ['Jobb oldal', 'felfelé', 'lefelé'], L: ['Bal oldal', 'lefelé', 'felfelé'],
+  F: ['Elülső oldal', 'óra szerint', 'óra ellen'], B: ['Hátsó oldal', 'szemből nézve óra ellen', 'szemből nézve óra szerint']
+};
+const sayMove = m => { const t = MOVE_TXT[m[0]]; return m[1] === '2' ? [t[0] + ' kétszer', 'Fél fordulat, az irány mindegy'] : [t[0] + ' ' + t[m[1] ? 2 : 1], (m[0] === 'F' || m[0] === 'B' ? 'Negyed fordulat' : 'A feléd néző rész ' + t[m[1] ? 2 : 1] + ' megy, negyed fordulat')]; };
+const STAGE = {
+  cross: ['Fehér kereszt alul', 'A négy fehér élkocka a helyére kerül úgy, hogy az oldalszínük is egyezzen a középpel. Ezt érdemes szemre, megértve gyakorolni.'],
+  corners: ['Fehér sarkok, kész az első réteg', "A sarkot a helye fölé viszed, majd egy hármassal beengeded: jobbról R U R', szemből F' U' F."],
+  middle: ['Középső réteg', "Az élt a saját színű közép fölé viszed, majd jobbra vagy balra beépíted. Jobbra: U R U' R' U' F' U F."],
+  ycross: ['Sárga kereszt felül', "Mindig ugyanaz a sor, amíg meg nem jelenik a kereszt: F R U R' U' F'."],
+  yedges: ['A sárga élek sorrendje', "A felső élek körbevándorolnak, amíg az oldalszínük egyezik: R U R' U R U2 R'."],
+  ycorners: ['Sárga sarkok a helyükre', "Három sarok helyet cserél, a csavarodásuk még nem számít: U R U' L' U R' U' L."],
+  twist: ['Sarkok helyére csavarása', "R' D' R D ismételve a jobb első felső sarkon, majd U a következőhöz. Közben a kocka szétesettnek látszik, a végén összeáll."]
+};
+let S = null; // { f: matricák fehér felül / zöld elöl, mode, i, fast, human, moves, states, cols, stages }
+let playing = false, voice = false;
+function show(id) { for (const s of ['home', 'edit', 'solve']) $(s).hidden = s !== id; cv.hidden = id === 'edit'; $('toHome').hidden = id === 'home'; fit(); scrollTo(0, 0); }
+function begin(f, fast, col = SAME) {
+  S = { f, col, mode: 'fast', i: 0, fast: fast || null }; job++; playing = false; follow(false); turn = null;
+  if (f === SOLVED) S.fast = [];
+  if (!S.fast) worker.postMessage({ id: job, f, ms: 6000 });
+  show('solve'); setPlan(0);
+}
+function setPlan(i) {
+  const z2 = p => [-p[0], -p[1], p[2]];
+  let f = S.f; S.cols = S.col; S.stages = null; S.moves = S.fast || [];
+  if (S.mode === 'human') {
+    const r = rotateFacelets(S.f, z2); f = r.f; S.cols = {}; for (const a in r.ren) S.cols[r.ren[a]] = S.col[a];
+    if (!S.human) S.human = solveHuman(fromFacelets(f).cube);
+    S.stages = S.human; S.moves = S.human.flatMap(s => s.moves);
+  }
+  let c = fromFacelets(f).cube; S.states = [f]; for (const m of S.moves) { c = mul(c, mv(m)); S.states.push(toFacelets(c)); }
+  S.i = Math.min(i, S.moves.length);
+  $('mFast').setAttribute('aria-pressed', S.mode === 'fast'); $('mHuman').setAttribute('aria-pressed', S.mode === 'human');
+  $('track').replaceChildren(...S.moves.map((m, k) => { const b = document.createElement('button'); b.textContent = m; b.setAttribute('aria-label', k + 1 + '. lépés, ' + m); b.onclick = () => { stop(); finish(); S.i = k; paint(); }; return b; }));
+  paint();
+}
+function paint() {
+  const { i, moves } = S, m = moves[i], wait = S.mode === 'fast' && !S.fast;
+  shown = S.states[i]; cols = S.cols; hint = m || null; dirty = true;
+  if (m) goalView = VIEW[m[0]]; else goalView = [-32, 24];
+  const [a, b] = m ? sayMove(m) : wait ? ['Keresem a rövid utat', 'Ez pár másodperc'] : ['Kész, kirakva', moves.length ? moves.length + ' lépés volt' : 'Ez a kocka már ki van rakva'];
+  $('code').textContent = m || (wait ? '…' : 'OK'); $('what').textContent = a; $('how').textContent = b;
+  $('count').textContent = m ? (i + 1) + '. lépés, összesen ' + moves.length : '';
+  $('hold').textContent = 'Így tartsd végig: a ' + NAME[S.cols.U] + ' közepű oldal nézzen a plafonra, a ' + NAME[S.cols.F] + ' közepű feléd.';
+  [...$('track').children].forEach((e, k) => e.className = k < i ? 'done' : k === i ? 'cur' : '');
+  const cur = $('track').children[i]; if (cur) $('track').scrollLeft = cur.offsetLeft - $('track').offsetLeft - $('track').clientWidth/2 + 22;
+  $('bPrev').disabled = !i; $('bNext').disabled = $('bPlay').disabled = !m; $('bPlay').textContent = playing ? 'Megállít' : 'Lejátszás';
+  $('stage').hidden = !(S.stages && m);
+  if (S.stages && m) { let n = 0, k = 0; while (i >= n + S.stages[k].moves.length) n += S.stages[k++].moves.length;
+    const t = STAGE[S.stages[k].id]; $('stage').innerHTML = '<b></b><p></p>'; const y = x => x.replace(/sárga/g, NAME[S.cols.U]).replace(/Sárga/g, NAME[S.cols.U][0].toUpperCase() + NAME[S.cols.U].slice(1)); $('stage').firstChild.textContent = (k+1) + '/' + S.stages.length + ' ' + y(t[0]); $('stage').lastChild.textContent = y(t[1]); }
+  save();
+}
+const stop = () => { playing = false; };
+function speak() { if (!voice || !('speechSynthesis' in window)) return; const m = S.moves[S.i], u = new SpeechSynthesisUtterance(m ? sayMove(m)[0] : 'Kész, kirakva!'); u.lang = 'hu-HU'; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+const finish = () => { if (turn) { const f = turn.done; turn = null; f(); } };
+function next(ms = 420) {
+  finish(); if (!S || !S.moves[S.i]) return;
+  const s = S; spin(S.moves[S.i], () => { if (s !== S) return; S.i++; if (!S.moves[S.i]) playing = false; paint(); speak(); if (playing) setTimeout(() => playing && next(), 260); }, ms);
+}
+function prev() { stop(); finish(); if (!S.i) return; const s = S, m = inverseMoves([S.moves[S.i-1]])[0]; hint = null; goalView = VIEW[m[0]]; spin(m, () => { if (s !== S) return; S.i--; paint(); }, 300); }
+$('bNext').onclick = () => { stop(); next(); }; $('bPrev').onclick = prev;
+$('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? 'Megállít' : 'Lejátszás'; if (playing) next(); };
+const mode = m => { stop(); finish(); if (S.mode === m) return; S.mode = m; setPlan(0); };
+$('mFast').onclick = () => mode('fast'); $('mHuman').onclick = () => mode('human');
+$('bVoice').onclick = () => { voice = !voice; $('bVoice').textContent = 'Hang: ' + (voice ? 'be' : 'ki'); $('bVoice').setAttribute('aria-pressed', voice); speak(); };
+$('bCard').onclick = () => begin(toFacelets(applyMoves(idCube(), inverseMoves(CARD))), CARD);
+$('bRnd').onclick = () => begin(toFacelets(randomCube()));
+$('toHome').onclick = () => { stop(); follow(false); turn = null; S = null; job++; try { localStorage.removeItem('kocka'); } catch {} shown = SOLVED; cols = SAME; hint = null; goalView = [-32, 24]; show('home'); };
+$('bLost').onclick = () => { stop(); follow(false); scan(); };
+function save() { try { localStorage.setItem('kocka', JSON.stringify({ f: S.f, mode: S.mode, i: S.i, fast: S.fast, col: S.col })); } catch {} }
+
+/* ---------- Kézi színezés, ellenőrzés ---------- */
+let E = null, ECOL = SAME, brush = 'U', fromCam = false, cand = [], candAt = 0;
+const NETPOS = { U:[1,2], L:[2,1], F:[2,2], R:[2,3], B:[2,4], D:[3,2] };
+const BLANK = [...FACES].map(k => '....' + k + '....').join('');
+function edit(f, note, col = SAME, list = []) {
+  E = f.split(''); ECOL = col; cand = list; candAt = 0; show('edit'); $('editTitle').textContent = fromCam ? 'Így látom a kockádat' : 'Színezd be a kockát';
+  $('net').replaceChildren(...[...FACES].map((k, n) => { const d = document.createElement('div'); d.className = 'face'; d.style.gridArea = NETPOS[k].join('/');
+    for (let j = 0; j < 9; j++) { const b = document.createElement('button'), i = n*9+j; b.dataset.i = i; if (j === 4) b.disabled = true, b.style.opacity = 1; b.onclick = () => { E[i] = brush; cand = []; check(); }; d.append(b); } return d; }));
+  $('pal').replaceChildren(...[...FACES].map(k => { const b = document.createElement('button'); b.onclick = () => { brush = k; check(); }; return b; }));
+  check(note);
+}
+// a hat oldal E szerint, középszín -> 9 színbetű
+const sidesOf = () => Object.fromEntries([...FACES].map((k, i) => [ECOL[k], E.slice(i*9, i*9+9).map(x => ECOL[x]).join('')]));
+const take = c => { E = c.f.split(''); ECOL = c.col; };
+function check(note) {
+  let f = E.join(''), r = f.includes('.') ? { error: 'empty', bad: [] } : fromFacelets(f);
+  if (fromCam && r.error && r.error !== 'empty' && r.error !== 'count') { const l = fitSides(sidesOf()); if (l.length) { cand = l; candAt = 0; take(l[0]); note = ''; r = fromFacelets(l[0].f); } else r = { error: 'fit', bad: [] }; }
+  const T = { empty: 'Válassz színt alul, és koppints a mezőkre. A fehér közepű oldal van fent, alatta középen a zöld közepű. A közepek adottak.',
+    count: () => 'A ' + NAME[ECOL[r.face]] + ' színből ' + r.n + ' van, pedig 9 kellene. Válassz színt alul, és koppints a téves mezőre.', corner: 'A jelölt sarokkocka ilyen színekkel nem létezik.', edge: 'A jelölt élkocka ilyen színekkel nem létezik.',
+    fit: 'Ezekből az oldalakból nem áll össze kocka, tehát legalább egy színt rosszul láttam. Hasonlítsd össze oldalanként a kezedben lévővel. Egy oldal itt el is lehet fordulva, az nem baj, csak a színeket javítsd.',
+    double: 'A két jelölt kiskocka egyforma, ez nem lehet. Az egyik színe téves.', twist: 'Minden darab megvan, de egy sarok el van csavarodva. Vagy egy szín téves, vagy a kockát rosszul rakták össze.',
+    flip: 'Minden darab megvan, de egy él fordítva áll. Vagy egy szín téves, vagy a kockát rosszul rakták össze.', parity: 'Minden darab megvan, de kettő fel van cserélve. Vagy egy szín téves, vagy a kockát rosszul rakták össze.' };
+  let t = r.error ? T[r.error] : note || (cand.length > 1 ? 'A színekből több kocka is összeállhat. Ha ez nem egyezik a kezedben lévővel, kérd a következőt.' : 'Összeállt a hat oldal, ez kirakható kocka. Vesd össze a kezedben lévővel, téves mezőt koppintással javíthatsz.');
+  $('msg').textContent = typeof t === 'function' ? t() : t; $('msg').className = r.error && r.error !== 'empty' ? 'err' : '';
+  for (const b of $('net').querySelectorAll('button')) { const c = ECOL[E[b.dataset.i]]; b.style.background = HEX[c] || '#5d6b75'; b.classList.toggle('bad', (r.bad || []).includes(+b.dataset.i)); b.setAttribute('aria-label', NAME[c] || 'üres'); }
+  [...$('pal').children].forEach((b, i) => { b.style.background = HEX[ECOL[FACES[i]]]; b.setAttribute('aria-label', NAME[ECOL[FACES[i]]]); b.setAttribute('aria-pressed', FACES[i] === brush); });
+  $('bAlt').hidden = cand.length < 2 || !!r.error; $('bGo').disabled = !!r.error;
+}
+$('bAlt').onclick = () => { candAt = (candAt + 1) % cand.length; take(cand[candAt]); check((candAt + 1) + '. változat a lehetséges ' + cand.length + ' közül. Vesd össze a kezedben lévővel.'); };
+$('bGo').onclick = () => begin(E.join(''), null, ECOL); $('bRescan').onclick = () => scan();
+$('bEdit').onclick = () => { fromCam = false; edit(BLANK); };
+
+/* ---------- Színek ---------- */
+function lab([r, gg, b]) {
+  const l = v => (v /= 255) > .04045 ? ((v+.055)/1.055)**2.4 : v/12.92, R = l(r), G = l(gg), B = l(b);
+  const h = t => t > .008856 ? Math.cbrt(t) : 7.787*t+16/116;
+  const x = h((.4124*R+.3576*G+.1805*B)/.95047), y = h(.2126*R+.7152*G+.0722*B), z = h((.0193*R+.1192*G+.9505*B)/1.08883);
+  return [116*y-16, 500*(x-y), 200*(y-z)];
+}
+const dist = (p, q) => Math.hypot((p[0]-q[0])*.4, p[1]-q[1], p[2]-q[2]);
+const REF0 = {}; for (const k of FACES) REF0[k] = lab([1,3,5].map(i => parseInt(HEX[k].substr(i, 2), 16)));
+let REF = REF0;
+const nearest = (p, ref = REF) => { let b = 'U', d = 1e9; for (const k of FACES) { const x = dist(p, ref[k]); if (x < d) d = x, b = k; } return b; };
+// 54 mért szín szétosztása: minden színből pontosan 9, a közepek a támpontok
+function assign(labs) {
+  let seed = [...FACES].map((k, i) => labs[i*9+4]), who;
+  for (let it = 0; it < 6; it++) {
+    who = Array(54).fill(-1); const cap = Array(6).fill(8), pairs = [];
+    for (let i = 0; i < 54; i++) if (i % 9 === 4) who[i] = i/9|0; else for (let k = 0; k < 6; k++) pairs.push([dist(labs[i], seed[k]), i, k]);
+    pairs.sort((a, b) => a[0]-b[0]); for (const [, i, k] of pairs) if (who[i] < 0 && cap[k]) { who[i] = k; cap[k]--; }
+    for (let ch = true, n = 0; ch && n < 30; n++) { ch = false; for (let a = 0; a < 54; a++) for (let b = 0; b < a; b++) if (a%9 !== 4 && b%9 !== 4 && who[a] !== who[b] &&
+      dist(labs[a], seed[who[b]]) + dist(labs[b], seed[who[a]]) + .01 < dist(labs[a], seed[who[a]]) + dist(labs[b], seed[who[b]])) { [who[a], who[b]] = [who[b], who[a]]; ch = true; } }
+    seed = seed.map((_, k) => { const l = labs.filter((_, i) => who[i] === k); return [0,1,2].map(c => { const v = l.map(x => x[c]).sort((a, b) => a-b); return (v[3]+v[4]+v[5])/3; }); });
+  }
+  // a hat csoport elnevezése: melyik névkiosztás illik legjobban az ismert színekhez
+  let best = null, cost = 1e9; (function go(l, c) { if (c >= cost) return; if (l.length === 6) { cost = c; best = l; return; } for (const k of FACES) if (!l.includes(k)) go(l + k, c + dist(seed[l.length], REF0[k])); })('', 0);
+  return { who, seed, name: best };
+}
+const rot9 = spin9;
+// hat felvételből kocka; ha így nem áll össze, a két legkönnyebben összetéveszthető mezőt cseréli
+function recognise(labs) {
+  const { who, seed, name } = assign(labs), sides = w => Object.fromEntries([0,1,2,3,4,5].map(k => [name[k], w.slice(k*9, k*9+9).map(x => name[x]).join('')]));
+  REF = Object.fromEntries([...name].map((k, i) => [k, seed[i]]));
+  let list = fitSides(sides(who)), fixed = false;
+  if (!list.length) {
+    const sw = []; for (let a = 0; a < 54; a++) for (let b = 0; b < a; b++) if (a%9 !== 4 && b%9 !== 4 && who[a] !== who[b]) { const c = dist(labs[a], seed[who[b]]) + dist(labs[b], seed[who[a]]) - dist(labs[a], seed[who[a]]) - dist(labs[b], seed[who[b]]); if (c < 45) sw.push([c, a, b]); }
+    sw.sort((x, y) => x[0]-y[0]);
+    for (const [, a, b] of sw.slice(0, 400)) { const w = who.slice(); [w[a], w[b]] = [w[b], w[a]]; list = fitSides(sides(w), 1); if (list.length) { fixed = true; break; } }
+  }
+  if (list.length) return { ...list[0], list, note: fixed ? 'Két mező színe bizonytalan volt, a szabályos kockához igazítottam. Vesd össze a kezedben lévővel.' : '' };
+  const sd = sides(who); return { f: [...FACES].map(k => sd[k]).join(''), col: SAME, list: [], note: '' };
+}
+
+/* ---------- Kamera ---------- */
+let stream = null, facing = 'environment', scanning = false, following = false, shots = [], steady = 0, prevRGB = null, cool = 0, lastRGB = null, timer = null, gen = 0;
+const smp = document.createElement('canvas'); smp.width = smp.height = 150; const sg = smp.getContext('2d', { willReadFrequently: true });
+const GRID = .72;
+async function openCam() {
+  closeCam(); const my = ++gen;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('secure');
+  const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  if (my !== gen) { s.getTracks().forEach(t => t.stop()); return; }
+  stream = s; $('vid').srcObject = s; await $('vid').play().catch(() => {});
+  prevRGB = null; steady = 0; timer = setInterval(tick, 110);
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
+}
+function closeCam() { gen++; clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('vid').srcObject = null; }
+const camErr = e => e.message === 'secure' ? 'Ez a böngésző itt nem ad kamerát. Nyisd meg az oldalt Chrome-ban vagy Safariban, https:// kezdetű címen.' : e.name === 'NotAllowedError' ? 'A kamera nincs engedélyezve. A címsor melletti ikonnál engedélyezd, majd próbáld újra.' : e.name === 'NotReadableError' ? 'A kamerát most más program használja. Zárd be azt, és próbáld újra.' : 'Nem találok használható kamerát.';
+async function scan() {
+  scanning = true; following = false; shots = []; REF = REF0; fromCam = true; $('cam').className = ''; document.body.append($('cam')); $('cam').hidden = false; ask();
+  try { await openCam(); } catch (e) { scanning = false; $('cam').hidden = true; fromCam = false; edit(BLANK); $('msg').textContent = camErr(e) + ' Addig kézzel is beszínezheted.'; $('msg').className = 'err'; }
+}
+function ask(text) {
+  const n = shots.length; $('cTitle').textContent = n ? 'Megvan ' + n + ', még ' + (6-n) + ' oldal' : 'Mutasd meg a hat oldalt';
+  $('cHint').textContent = text || (n ? 'Fordíts a kamera felé egy olyan oldalt, ami még nem volt.' : 'Bármelyikkel kezdheted, és mindegy, hogyan tartod. Egy oldal töltse ki a rácsot. Beolvasás közben ne tekerj a kockán.');
+  $('cBack').disabled = !n;
+  $('shots').replaceChildren(...[0,1,2,3,4,5].map(o => { const d = document.createElement('div'); d.className = 'face'; for (let j = 0; j < 9; j++) { const i = document.createElement('i'); if (shots[o]) i.style.background = 'rgb(' + shots[o][j] + ')'; d.append(i); } return d; }));
+}
+const R9 = [6,3,0,7,4,1,8,5,2];
+// ugyanaz az oldal-e, akármelyik elforgatásban
+function same(a, b) { a = a.map(lab); b = b.map(lab); for (let r = 0; r < 4; r++) { if (a.every((p, i) => dist(p, b[i]) < 26) && a.reduce((s, p, i) => s + dist(p, b[i]), 0) < 9*13) return true; b = R9.map(i => b[i]); } return false; }
+function sample() {
+  const v = $('vid'), w = v.videoWidth, h = v.videoHeight; if (!w) return null;
+  const s = Math.min(w, h), N = 150; sg.drawImage(v, (w-s)/2, (h-s)/2, s, s, 0, 0, N, N);
+  const d = sg.getImageData(0, 0, N, N).data, out = [], c = N*GRID/3, o = N*(1-GRID)/2, r = c*.24; let rough = 0;
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    const ch = [[],[],[]], cx = o+c*(x+.5), cy = o+c*(y+.5);
+    for (let j = Math.ceil(cy-r); j < cy+r; j++) for (let i = Math.ceil(cx-r); i < cx+r; i++) for (let k = 0; k < 3; k++) ch[k].push(d[(j*N+i)*4+k]);
+    ch.forEach(a => a.sort((a, b) => a-b)); const n = ch[0].length;
+    out.push(ch.map(a => a[n>>1])); if (x !== 1 || y !== 1) rough = Math.max(rough, ...ch.map(a => a[n*.85|0]-a[n*.15|0]));
+  }
+  return { rgb: out, rough };
+}
+const beep = () => { try { navigator.vibrate && navigator.vibrate(60); } catch {} };
+function tick() {
+  const s = sample(); if (!s) return; lastRGB = s.rgb;
+  const still = prevRGB && s.rgb.every((c, i) => c.every((v, k) => Math.abs(v-prevRGB[i][k]) < 14)) && s.rough < 60; prevRGB = s.rgb;
+  const guess = s.rgb.map(c => nearest(lab(c))).join('');
+  if (cool > 0) cool--;
+  if (scanning) {
+    const seen = still && !cool && shots.some(x => same(x, s.rgb)), good = still && !cool && !seen && new Set(guess).size > 2;
+    steady = good ? steady+1 : 0; if (seen) $('cHint').textContent = 'Ez az oldal már megvan, fordíts rá egy másikat.'; else if (good && steady === 1) $('cHint').textContent = 'Tartsd így egy pillanatig.';
+    overlay(guess, steady/9); if (steady >= 9) shoot();
+  } else if (following) { steady = still && !cool ? steady+1 : 0; overlay(guess, 0); if (steady >= 3) watch(guess); }
+}
+function overlay(guess, prog) {
+  const c = $('ov'), W = c.width = c.height = 480, x = c.getContext('2d'), G = W*GRID, o = (W-G)/2, s = G/3;
+  x.lineWidth = 3; x.strokeStyle = '#fff'; x.shadowColor = '#000'; x.shadowBlur = 5;
+  for (let i = 0; i < 9; i++) { const a = o+(i%3)*s, b = o+(i/3|0)*s; x.strokeRect(a+4, b+4, s-8, s-8); x.beginPath(); x.arc(a+s/2, b+s/2, 15, 0, 7); x.fillStyle = HEX[guess[i]]; x.fill(); x.stroke(); }
+  x.shadowBlur = 0;
+  if (prog > 0) { x.fillStyle = '#fff'; x.fillRect(o, W-34, G*Math.min(1, prog), 12); }
+}
+function shoot() {
+  if (!lastRGB) return;
+  if (shots.some(x => same(x, lastRGB))) return ask('Ez az oldal már megvan, fordíts rá egy másikat.');
+  shots.push(lastRGB); steady = 0; cool = 10; beep();
+  if (shots.length < 6) return ask();
+  scanning = false; closeCam(); $('cam').hidden = true;
+  const r = recognise(shots.flat().map(lab)); edit(r.f, r.note, r.col, r.list);
+}
+$('cShot').onclick = shoot; $('cBack').onclick = () => { shots.pop(); cool = 10; ask(); };
+$('cClose').onclick = () => { scanning = false; closeCam(); $('cam').hidden = true; if (S && !$('solve').hidden) paint(); };
+$('cFlip').onclick = $('cFlip2').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); } catch (e) { $('cHint').textContent = camErr(e); } };
+$('bCam').onclick = () => scan();
+
+/* ---------- Kamera figyeli a lépéseket ---------- */
+const diff = (a, b) => { let n = 9; for (let r = 0; r < 4; r++) { let k = 0; for (let i = 0; i < 9; i++) if (a[i] !== b[i]) k++; n = Math.min(n, k); b = rot9(b); } return n; };
+const faceBy = (st, col) => { const f = [...st].map(x => S.cols[x]).join(''); for (let k = 0; k < 6; k++) if (f[k*9+4] === col) return f.substr(k*9, 9); };
+async function follow(on) {
+  if (!on) { if (following) { following = false; closeCam(); } if (!scanning) $('cam').hidden = true; $('bFollow').textContent = 'Kamerás segéd'; return; }
+  stop(); following = true; $('cam').className = 'follow'; $('slot').append($('cam')); $('cam').hidden = false; $('bFollow').textContent = 'Kamera ki';
+  $('cHint').textContent = 'Tekerd el a kért oldalt, majd illeszd a rácsba a kocka egy olyan oldalát, amelyik közben változott.';
+  try { await openCam(); $('cam').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { $('cHint').textContent = camErr(e); }
+}
+function watch(s) {
+  if (turn || !S.moves[S.i]) return;
+  const cur = faceBy(S.states[S.i], s[4]), nx = faceBy(S.states[S.i+1], s[4]), dn = diff(s, nx), dc = diff(s, cur);
+  if (dn === 0 && dc > 0 || dn === 1 && dc >= 3) { cool = 8; steady = 0; beep(); $('cHint').textContent = 'Jó. Mehet a következő.'; next(300); return; }
+  if (steady >= 10 && dc > 1 && dn > 1) {
+    const c = fromFacelets(S.states[S.i]).cube, hit = MOVES.filter(m => diff(s, faceBy(toFacelets(mul(c, mv(m))), s[4])) === 0);
+    $('cHint').textContent = hit.length === 1 ? 'Ez most ' + hit[0] + ' lett, nem ' + S.moves[S.i] + '. Tekerd vissza: ' + inverseMoves(hit)[0] + '.' : 'Ezt az oldalt nem ismerem fel. Illeszd pontosan a rácsba, vagy olvasd be újra a kockát.';
+  }
+}
+$('bFollow').onclick = () => follow(!following);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); if (following) follow(false); } });
+
+/* ---------- Indulás ---------- */
+fit(); requestAnimationFrame(frame);
+try { const o = JSON.parse(localStorage.getItem('kocka') || 'null'); if (o && fromFacelets(o.f).cube) { begin(o.f, o.fast, o.col || SAME); S.mode = o.mode === 'human' ? 'human' : 'fast'; setPlan(o.i || 0); } } catch {}
+</script></body></html>
